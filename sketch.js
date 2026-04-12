@@ -81,6 +81,10 @@ let bgMusicPaused = false; // true when we've deliberately paused it for an SFX
 let bgResumeTimeout = null; // setTimeout handle for resuming after an SFX
 let bgResumeTargetTime = 0; // Track when music should resume to handle overlapping sounds
 
+// - SHOP VARIABLES
+let shopShieldCost = 40;
+let shopSurgeCost  = 30;
+
 function startBgMusic() {
   if (!bgMusic || !bgMusic.isLoaded || !bgMusic.isLoaded()) return;
   bgMusicPaused = false;
@@ -1271,22 +1275,25 @@ function drawShop() {
   let itemX = cardX + PAD;
   let itemGap = 16;
 
+// Price scales with current chips — always a meaningful decision
+  let shieldCost = max(20, floor(chips * random(0.25, 0.45)));
+  let surgeCost  = max(15, floor(chips * random(0.18, 0.35)));
   const items = [
-    {
-      key: "streakShield",
-      title: "Streak Shield",
-      description: "Keep your streak after one miss.",
-      cost: 40,
-      owned: hasStreakShield,
-    },
-    {
-      key: "timeSurge",
-      title: "Time Surge",
-      description: "Extra answer time on the next round.",
-      cost: 30,
-      owned: hasTimeSurge,
-    },
-  ];
+      {
+        key: "streakShield",
+        title: "Streak Shield",
+        description: "Keep your streak after one miss.",
+        cost: shopShieldCost,
+        owned: hasStreakShield,
+      },
+      {
+        key: "timeSurge",
+        title: "Time Surge",
+        description: "Extra answer time on the next round.",
+        cost: shopSurgeCost,
+        owned: hasTimeSurge,
+      },
+    ];
 
   for (let item of items) {
     drawCard(itemX, itemY, itemW, itemH, col("bg"));
@@ -1541,7 +1548,7 @@ function drawGameOver() {
     text("FINAL CHIPS", midX, midY + 20);
     fill(col(chipColor));
     setFont(64, "display");
-    text(finalChips, midX, midY + 70);
+    text(finalChips, midX, midY + 46); //final chips
   }
 
   // ── Leaderboard panel ──────────────────────────────────────────────────────
@@ -2015,30 +2022,18 @@ function playFailTrumpetSound() {
 function handleShopPurchase(key) {
   stopAllGameSounds();
   if (key === "streakShield") {
-    if (hasStreakShield) {
-      setLog("You already have Streak Shield.", "muted");
-      return;
-    }
-    if (chips < 40) {
-      setLog("Not enough chips for Streak Shield.", "bad");
-      return;
-    }
-    chips -= 40;
+    if (hasStreakShield) { setLog("You already have Streak Shield.", "muted"); return; }
+    if (chips < shopShieldCost) { setLog("Not enough chips for Streak Shield.", "bad"); return; }
+    chips -= shopShieldCost;
     hasStreakShield = true;
     playRevealSound();
     setLog("Streak Shield purchased!", "good");
     return;
   }
   if (key === "timeSurge") {
-    if (hasTimeSurge) {
-      setLog("You already have Time Surge.", "muted");
-      return;
-    }
-    if (chips < 30) {
-      setLog("Not enough chips for Time Surge.", "bad");
-      return;
-    }
-    chips -= 30;
+    if (hasTimeSurge) { setLog("You already have Time Surge.", "muted"); return; }
+    if (chips < shopSurgeCost) { setLog("Not enough chips for Time Surge.", "bad"); return; }
+    chips -= shopSurgeCost;
     hasTimeSurge = true;
     playRevealSound();
     setLog("Time Surge purchased!", "good");
@@ -2199,6 +2194,8 @@ function nextRound() {
     if (act === 1 || act === 2) {
       stopAllGameSounds();
       playLevelUpSound();
+      shopShieldCost = max(20, floor(chips * (0.25 + Math.random() * 0.20)));
+      shopSurgeCost  = max(15, floor(chips * (0.18 + Math.random() * 0.17)));
       state = "SHOP";
       setLog("Shop before Act " + (act === 1 ? "II" : "III") + " — buy a boost or continue.", "special");
       return;
