@@ -29,10 +29,10 @@ const DIFF_SETTINGS = [
   {
     label: "EASY",
     color: "green",
-    desc: "Longer flash times. Forgiving.",
-    timeScale: 1.6,
-    rewardMult: 0.8,
-    choiceSpread: 8,
+    desc: "Longer flash times. Very forgiving.",
+    timeScale: 2.4,
+    rewardMult: 0.6,
+    choiceSpread: 12,
   },
   {
     label: "NORMAL",
@@ -371,64 +371,22 @@ let textContent = "hello my name is kakegurui chan! welcome to my casino.";
 // ── Difficulty ────────────────────────────────────────────────────────────────
 function getA1Diff() {
   const t = [
-    { ms: 1600, label: "EASY", mult: 1.5 },
-    { ms: 1000, label: "SHAKY", mult: 2.0 },
-    { ms: 650, label: "BLURRED", mult: 2.5 },
-    { ms: 380, label: "FUZZY", mult: 3.5 },
+    { ms: 2800, label: "EASY", mult: 1.2 },
+    { ms: 1800, label: "SHAKY", mult: 1.6 },
+    { ms: 1000, label: "BLURRED", mult: 2.0 },
+    { ms: 600,  label: "FUZZY", mult: 2.8 },
   ];
   return applyDifficulty(t[min(actRound - 1, t.length - 1)]);
 }
 
 function getA2Diff() {
   const t = [
-    {
-      ms: 2200,
-      count: 2,
-      scatter: false,
-      flipChance: 1.0,
-      label: "CALM",
-      mult: 1.5,
-    },
-    {
-      ms: 1600,
-      count: 2,
-      scatter: true,
-      flipChance: 1.0,
-      label: "DRIFTING",
-      mult: 1.8,
-    },
-    {
-      ms: 1100,
-      count: 3,
-      scatter: true,
-      flipChance: 1.0,
-      label: "SPREAD",
-      mult: 2.2,
-    },
-    {
-      ms: 3000,
-      count: 3,
-      scatter: true,
-      flipChance: 1.0,
-      label: "CHAOS",
-      mult: 2.8,
-    },
-    {
-      ms: 3000,
-      count: 4,
-      scatter: true,
-      flipChance: 1.0,
-      label: "FRENZY",
-      mult: 3.5,
-    },
-    {
-      ms: 3000,
-      count: 5,
-      scatter: true,
-      flipChance: 1.0,
-      label: "MAYHEM",
-      mult: 4.5,
-    },
+    { ms: 3500, count: 2, scatter: false, flipChance: 0.3, label: "CALM",    mult: 1.2 },
+    { ms: 2800, count: 2, scatter: true,  flipChance: 0.5, label: "DRIFTING",mult: 1.5 },
+    { ms: 2000, count: 3, scatter: true,  flipChance: 0.7, label: "SPREAD",  mult: 1.8 },
+    { ms: 3000, count: 3, scatter: true,  flipChance: 1.0, label: "CHAOS",   mult: 2.4 },
+    { ms: 3000, count: 4, scatter: true,  flipChance: 1.0, label: "FRENZY",  mult: 3.2 },
+    { ms: 3000, count: 5, scatter: true,  flipChance: 1.0, label: "MAYHEM",  mult: 4.5 },
   ];
   return applyDifficulty(t[min(actRound - 1, t.length - 1)]);
 }
@@ -565,6 +523,10 @@ function windowResized() {
 }
 
 function draw() {
+  fill(0);
+  drawKakegurui();
+  rect(0, 0, CW, CH);
+
   if (state === "TITLE") {
     drawTitle();
     if (titlePressed) {
@@ -576,10 +538,6 @@ function draw() {
     }
     return;
   }
-
-  fill(0);
-  drawKakegurui();
-  rect(0, 0, CW, CH);
   if (state === "SPLASH") {
     drawSplash();
     return;
@@ -647,6 +605,11 @@ function drawTitle() {
     let dx = (totalW - dw) / 2;
     let dy = (CH - dh) / 2;
     image(img, dx, dy, dw, dh);
+    
+    // Overlay kakegurui chan on first page in her usual position
+    if (!titlePressed && kakeguruiChan[0]) {
+      image(kakeguruiChan[0], CW, CH - 400, 400, 400);
+    }
   } else {
     fill(col("white"));
     setFont(32, "display");
@@ -675,8 +638,8 @@ function drawHeader() {
     act === 1
       ? "ACT I  —  TUTORIAL: Remember the number"
       : act === 2
-        ? "ACT II —  SUM BLITZ: Guess the total"
-        : "ACT III —  Choose the correct mathematical expression",
+      ? "ACT II —  SUM BLITZ: Guess the total"
+      : "ACT III —  Choose the correct mathematical expression",
     CW / 2,
     ty + 86,
   );
@@ -761,9 +724,7 @@ function drawArena() {
   setFont(10, "ui");
   textAlign(LEFT, TOP);
   text(
-    (act === 1 ? "ACT I" : act === 2 ? "ACT II" : "ACT III") +
-      "  RND " +
-      actRound,
+    (act === 1 ? "ACT I" : act === 2 ? "ACT II" : "ACT III") + "  RND " + actRound,
     ax + 12,
     Y_ARENA + 10,
   );
@@ -773,10 +734,37 @@ function drawArena() {
   setFont(14, "display");
   text("×" + diff.mult, ax + aw - 12, Y_ARENA + 10);
 
+  // bottom-right: round difficulty label
   fill(col("muted"));
   setFont(10, "ui");
   textAlign(RIGHT, BOTTOM);
   text(diff.label, ax + aw - 12, Y_ARENA + H_ARENA - 10);
+
+  // flip indicator — bottom-right only, persists during FLASH, ANSWER, RESULT
+  if ((state === "FLASH" || state === "ANSWER" || state === "RESULT") && act === 1) {
+    let flipLabel = "";
+    let flipColor = "muted";
+    if (flipType === 1) { flipLabel = "↔ MIRRORED";     flipColor = "red"; }
+    if (flipType === 2) { flipLabel = "↕ FLIPPED";      flipColor = "red"; }
+    if (flipType === 3) { flipLabel = "↔↕ MIRROR+FLIP"; flipColor = "red"; }
+    if (flipLabel !== "") {
+      fill(col(flipColor));
+      setFont(11, "ui");
+      textAlign(RIGHT, BOTTOM);
+      text(flipLabel, ax + aw - 12, Y_ARENA + H_ARENA - 24);
+    }
+  }
+
+  // Act 2: flipped number count — bottom-right only
+  if ((state === "FLASH" || state === "ANSWER" || state === "RESULT") && act === 2) {
+    let flippedCount = numFlips.filter(f => f !== 0).length;
+    if (flippedCount > 0) {
+      fill(col("red"));
+      setFont(11, "ui");
+      textAlign(RIGHT, BOTTOM);
+      text(flippedCount + " flipped", ax + aw - 12, Y_ARENA + H_ARENA - 24);
+    }
+  }
 
   if (state === "BET") {
     fill(col("muted"));
@@ -786,8 +774,8 @@ function drawArena() {
       act === 1
         ? "Place your bet,\nthen reveal the number."
         : act === 2
-          ? "Place your bet,\nthen watch the numbers flash.\nSome may be mirrored or flipped.\nGuess their SUM."
-          : "Place your bet,\nthen reveal the target number.\nChoose the correct expression.",
+        ? "Place your bet,\nthen watch the numbers flash.\nSome may be mirrored or flipped.\nGuess their SUM."
+        : "Place your bet,\nthen reveal the target number.\nChoose the correct expression.",
       ax + aw / 2,
       Y_ARENA + H_ARENA / 2,
     );
@@ -1206,13 +1194,11 @@ function drawActTransition() {
   if (nextAct === 2) {
     actTitle = "ACT  II";
     actSubtitle = "S U M   B L I T Z";
-    actDesc =
-      "Numbers scatter across the screen.\nYour job: guess their sum.\nOnly the exact answer wins.";
+    actDesc = "Numbers scatter across the screen.\nYour job: guess their sum.\nOnly the exact answer wins.";
   } else if (nextAct === 3) {
     actTitle = "ACT  III";
     actSubtitle = "E X P R E S S I O N   M A T C H";
-    actDesc =
-      "A target number is shown.\nChoose the correct mathematical expression.\nFrom four options that equal the target.";
+    actDesc = "A target number is shown.\nChoose the correct mathematical expression.\nFrom four options that equal the target.";
   }
 
   // purple shadow offset
@@ -1271,22 +1257,25 @@ function drawShop() {
   let itemX = cardX + PAD;
   let itemGap = 16;
 
+// Price scales with current chips — always a meaningful decision
+  let shieldCost = max(20, floor(chips * random(0.25, 0.45)));
+  let surgeCost  = max(15, floor(chips * random(0.18, 0.35)));
   const items = [
-    {
-      key: "streakShield",
-      title: "Streak Shield",
-      description: "Keep your streak after one miss.",
-      cost: 40,
-      owned: hasStreakShield,
-    },
-    {
-      key: "timeSurge",
-      title: "Time Surge",
-      description: "Extra answer time on the next round.",
-      cost: 30,
-      owned: hasTimeSurge,
-    },
-  ];
+      {
+        key: "streakShield",
+        title: "Streak Shield",
+        description: "Keep your streak after one miss.",
+        cost: shopShieldCost,
+        owned: hasStreakShield,
+      },
+      {
+        key: "timeSurge",
+        title: "Time Surge",
+        description: "Extra answer time on the next round.",
+        cost: shopSurgeCost,
+        owned: hasTimeSurge,
+      },
+    ];
 
   for (let item of items) {
     drawCard(itemX, itemY, itemW, itemH, col("bg"));
@@ -1311,25 +1300,12 @@ function drawShop() {
       let btnX = itemX + itemW - btnW - 16,
         btnY = itemY + itemH - btnH - 16;
       let canAfford = chips >= item.cost;
-      drawCard(
-        btnX,
-        btnY,
-        btnW,
-        btnH,
-        canAfford ? col("red") : color(80, 40, 40),
-      );
+      drawCard(btnX, btnY, btnW, btnH, canAfford ? col("red") : color(80, 40, 40));
       fill(canAfford ? col("white") : col("muted"));
       setFont(12, "ui");
       textAlign(CENTER, CENTER);
       text("BUY", btnX + btnW / 2, btnY + btnH / 2);
-      shopBtns.push({
-        x: btnX,
-        y: btnY,
-        w: btnW,
-        h: btnH,
-        key: item.key,
-        disabled: !canAfford,
-      });
+      shopBtns.push({ x: btnX, y: btnY, w: btnW, h: btnH, key: item.key, disabled: !canAfford });
     }
 
     itemY += itemH + itemGap;
@@ -1520,16 +1496,15 @@ function drawSplash() {
 //  GAME OVER
 // ═════════════════════════════════════════════════════════════════════════════
 function drawGameOver() {
+  updateDrawConfetti();
+  
   let isWinner = finalChips > 0;
-  let cardW = CW - PAD * 2,
-    cardH = 270;
-  let cardX = PAD,
-    cardY = CH / 2 - cardH / 2 - 10;
+  let cardW = CW - PAD * 2, cardH = 220;
+  let cardX = PAD, cardY = PAD + 20;
   drawCard(cardX, cardY, cardW, cardH);
 
   textAlign(CENTER, CENTER);
-  let midX = CW / 2,
-    midY = cardY + cardH / 2 - 20;
+  let midX = CW / 2, midY = cardY + cardH / 2 - 20;
 
   let titleSize = isWinner ? 48 : 80;
   fill(col("shadow"));
@@ -1548,32 +1523,106 @@ function drawGameOver() {
     textAlign(CENTER, TOP);
     text("YOU LOST ALL YOUR MONEY!", midX, midY + 20);
   } else {
-    let chipColor =
-      finalChips >= 100 ? "green" : finalChips >= 0 ? "amber" : "red";
+    let chipColor = finalChips >= 100 ? "green" : finalChips >= 0 ? "amber" : "red";
     setFont(13, "ui");
     fill(col("muted"));
+    textAlign(CENTER, TOP);
     text("FINAL CHIPS", midX, midY + 20);
-
     fill(col(chipColor));
     setFont(64, "display");
-    text(finalChips, midX, midY + 70);
+    text(finalChips, midX, midY + 46); //final chips
   }
 
-  // Reset button
-  let bw = 220,
-    bh = H_REVEAL;
-  let bx = CW / 2 - bw / 2,
-    by = cardY + cardH + GAP * 2;
+  // ── Leaderboard panel ──────────────────────────────────────────────────────
+  let lbY = cardY + cardH + GAP;
+  let lbH = HS_MAX * 36 + 52;
+  drawCard(PAD, lbY, CW - PAD * 2, lbH);
+
+  // "NEW RECORD!" flash if applicable
+  let isRecord = isNewRecord(finalChips);
+  if (isRecord && finalChips > 0) {
+    setShadow("rgba(220,155,10,0.7)", 14);
+    fill(col("amber"));
+    setFont(14, "display");
+    textAlign(CENTER, TOP);
+    text("★  NEW RECORD!  ★", CW / 2, lbY + 10);
+    clearShadow();
+  } else {
+    fill(col("amber"));
+    setFont(14, "display");
+    textAlign(CENTER, TOP);
+    text("LEADERBOARD", CW / 2, lbY + 5);
+  }
+
+  // Column headers
+  let lbX = PAD + 16;
+  let lbW = CW - PAD * 2 - 32;
+  let rowY = lbY + 36;
+  fill(col("muted"));
+  setFont(10, "ui");
+  textAlign(LEFT, TOP);  text("RANK", lbX, rowY - 14);
+  textAlign(LEFT, TOP);  text("CHIPS", lbX + 70, rowY - 14);
+  textAlign(LEFT, TOP);  text("DIFFICULTY", lbX + 160, rowY - 14);
+  textAlign(RIGHT, TOP); text("DATE", lbX + lbW, rowY - 14);
+
+  loadHighScores();
+  for (let i = 0; i < highScores.length; i++) {
+    let hs = highScores[i];
+    let ry = rowY + i * 36;
+    let isThisRun = (i === 0 && isRecord && finalChips > 0);
+
+    // highlight row for the new record
+    if (isThisRun) {
+      fill(col("amber", 40));
+      noStroke();
+      rect(PAD + 4, ry - 4, CW - PAD * 2 - 8, 30, 2);
+    }
+
+    // rank medal color
+    let rankColors = ["amber", "muted", "red"];
+    fill(col(rankColors[min(i, 2)]));
+    setFont(16, "display");
+    textAlign(LEFT, TOP);
+    text("#" + (i + 1), lbX, ry);
+
+    // chips
+    let chipCol = hs.chips >= 100 ? "green" : hs.chips > 0 ? "amber" : "red";
+    fill(col(chipCol));
+    setFont(16, "display");
+    textAlign(LEFT, TOP);
+    text(hs.chips, lbX + 70, ry);
+
+    // difficulty badge
+    let diffColor = hs.diff === "HARD" ? "red" : hs.diff === "EASY" ? "green" : "amber";
+    fill(col(diffColor));
+    setFont(11, "ui");
+    textAlign(LEFT, TOP);
+    text(hs.diff, lbX + 160, ry + 3);
+
+    // date
+    fill(col("muted"));
+    setFont(11, "ui");
+    textAlign(RIGHT, TOP);
+    text(hs.date, lbX + lbW, ry + 3);
+  }
+
+  if (highScores.length === 0) {
+    fill(col("muted"));
+    setFont(12, "ui");
+    textAlign(CENTER, CENTER);
+    text("No scores yet — you're first!", CW / 2, lbY + lbH / 2 + 10);
+  }
+
+  // Play Again button
+  let bw = 220, bh = H_REVEAL;
+  let bx = CW / 2 - bw / 2, by = lbY + lbH + GAP;
   let hov = playAgainBtn ? inBtn(mouseX, mouseY, playAgainBtn) : false;
 
-  fill(col("amber"));
-  noStroke();
+  fill(col("amber")); noStroke();
   rect(bx - 3, by - 3, bw + 6, bh + 6, 4);
-  fill(color(120, 12, 12));
-  noStroke();
+  fill(color(120, 12, 12)); noStroke();
   rect(bx, by + 4, bw, bh, 2);
-  fill(hov ? col("redHi") : col("red"));
-  noStroke();
+  fill(hov ? col("redHi") : col("red")); noStroke();
   rect(bx, by, bw, bh - 4, 2);
 
   fill(col("white"));
@@ -1581,7 +1630,7 @@ function drawGameOver() {
   textAlign(CENTER, CENTER);
   outlineText(buttonLabel, CW / 2, by + bh / 2 - 1);
 
-  playAgainBtn = { x: bx, y: by, w: bw, h: bh };
+  playAgainBtn = { x: bx, y: by, w: bw, h: bh };  
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1911,9 +1960,7 @@ function playJackpotSound() {
     muteBgMusic();
     jackpotSound.playMode("restart");
     jackpotSound.play();
-    let dur = jackpotSound.duration
-      ? jackpotSound.duration() * 1000 + 150
-      : 3000;
+    let dur = jackpotSound.duration ? jackpotSound.duration() * 1000 + 150 : 3000;
     scheduleBgResume(dur);
   }
 }
@@ -1957,30 +2004,18 @@ function playFailTrumpetSound() {
 function handleShopPurchase(key) {
   stopAllGameSounds();
   if (key === "streakShield") {
-    if (hasStreakShield) {
-      setLog("You already have Streak Shield.", "muted");
-      return;
-    }
-    if (chips < 40) {
-      setLog("Not enough chips for Streak Shield.", "bad");
-      return;
-    }
-    chips -= 40;
+    if (hasStreakShield) { setLog("You already have Streak Shield.", "muted"); return; }
+    if (chips < shopShieldCost) { setLog("Not enough chips for Streak Shield.", "bad"); return; }
+    chips -= shopShieldCost;
     hasStreakShield = true;
     playRevealSound();
     setLog("Streak Shield purchased!", "good");
     return;
   }
   if (key === "timeSurge") {
-    if (hasTimeSurge) {
-      setLog("You already have Time Surge.", "muted");
-      return;
-    }
-    if (chips < 30) {
-      setLog("Not enough chips for Time Surge.", "bad");
-      return;
-    }
-    chips -= 30;
+    if (hasTimeSurge) { setLog("You already have Time Surge.", "muted"); return; }
+    if (chips < shopSurgeCost) { setLog("Not enough chips for Time Surge.", "bad"); return; }
+    chips -= shopSurgeCost;
     hasTimeSurge = true;
     playRevealSound();
     setLog("Time Surge purchased!", "good");
@@ -2060,10 +2095,7 @@ function handleAnswer(val) {
       let profit = floor(bet * diff.mult);
       chips += profit;
       streak++;
-      setLog(
-        "+" + profit + " chips! Correct expression!  (×" + diff.mult + ")",
-        "good",
-      );
+      setLog("+" + profit + " chips! Correct expression!  (×" + diff.mult + ")", "good");
       playJackpotSound();
     } else {
       chips -= bet;
@@ -2129,6 +2161,7 @@ function handleTimeout() {
 function gameOverNow() {
   stopAllGameSounds();
   finalChips = chips;
+  saveHighScore(finalChips, getDifficultySettings().label); // ← ADD THIS LINE
   if (finalChips <= 0) {
     playFailTrumpetSound();
   } else {
@@ -2144,17 +2177,16 @@ function nextRound() {
     if (act === 1 || act === 2) {
       stopAllGameSounds();
       playLevelUpSound();
+      shopShieldCost = max(20, floor(chips * (0.25 + Math.random() * 0.20)));
+      shopSurgeCost  = max(15, floor(chips * (0.18 + Math.random() * 0.17)));
       state = "SHOP";
-      setLog(
-        "Shop before Act " +
-          (act === 1 ? "II" : "III") +
-          " — buy a boost or continue.",
-        "special",
-      );
+      setLog("Shop before Act " + (act === 1 ? "II" : "III") + " — buy a boost or continue.", "special");
       return;
     } else {
       stopAllGameSounds();
+      // Inside nextRound(), where act === 3 finishes:
       finalChips = chips;
+      saveHighScore(finalChips, getDifficultySettings().label); // ← ADD THIS LINE
       if (finalChips > 0) playWinSound();
       else playLoseSound();
       state = "GAME_OVER";
