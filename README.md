@@ -35,14 +35,14 @@ You can use chips to buy powerups between acts.
 
 Post-Playtest: Three changes made based on playtesting
 
-- We made it so the game ends when the player hits 0 chips instead of going into the negatives.
-- We added the ability to "buy" power ups with chips.
-- We added different levels of difficulty.
+- Updated UI.
+- Balanced difficulty.
+- Added a third level.
 
 Post-Showcase: Two planned improvements
 
-- We are planning to have better visuals and leaning into the corny, Vegas casino vibe.
-- We are also planning to add more levels with harder and more fun gameplay, and maybe a narrative component as well.
+- Add more visual transitions.
+- Add more narrative components.
 
 ---
 
