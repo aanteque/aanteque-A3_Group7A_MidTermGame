@@ -29,10 +29,10 @@ const DIFF_SETTINGS = [
   {
     label: "EASY",
     color: "green",
-    desc: "Longer flash times. Forgiving.",
-    timeScale: 1.6,
-    rewardMult: 0.8,
-    choiceSpread: 8,
+    desc: "Longer flash times. Very forgiving.",
+    timeScale: 2.4,
+    rewardMult: 0.6,
+    choiceSpread: 12,
   },
   {
     label: "NORMAL",
@@ -375,64 +375,22 @@ let textContent = "hello my name is kakegurui chan! welcome to my casino.";
 // ── Difficulty ────────────────────────────────────────────────────────────────
 function getA1Diff() {
   const t = [
-    { ms: 1600, label: "EASY", mult: 1.5 },
-    { ms: 1000, label: "SHAKY", mult: 2.0 },
-    { ms: 650, label: "BLURRED", mult: 2.5 },
-    { ms: 380, label: "FUZZY", mult: 3.5 },
+    { ms: 2800, label: "EASY", mult: 1.2 },
+    { ms: 1800, label: "SHAKY", mult: 1.6 },
+    { ms: 1000, label: "BLURRED", mult: 2.0 },
+    { ms: 600,  label: "FUZZY", mult: 2.8 },
   ];
   return applyDifficulty(t[min(actRound - 1, t.length - 1)]);
 }
 
 function getA2Diff() {
   const t = [
-    {
-      ms: 2200,
-      count: 2,
-      scatter: false,
-      flipChance: 1.0,
-      label: "CALM",
-      mult: 1.5,
-    },
-    {
-      ms: 1600,
-      count: 2,
-      scatter: true,
-      flipChance: 1.0,
-      label: "DRIFTING",
-      mult: 1.8,
-    },
-    {
-      ms: 1100,
-      count: 3,
-      scatter: true,
-      flipChance: 1.0,
-      label: "SPREAD",
-      mult: 2.2,
-    },
-    {
-      ms: 3000,
-      count: 3,
-      scatter: true,
-      flipChance: 1.0,
-      label: "CHAOS",
-      mult: 2.8,
-    },
-    {
-      ms: 3000,
-      count: 4,
-      scatter: true,
-      flipChance: 1.0,
-      label: "FRENZY",
-      mult: 3.5,
-    },
-    {
-      ms: 3000,
-      count: 5,
-      scatter: true,
-      flipChance: 1.0,
-      label: "MAYHEM",
-      mult: 4.5,
-    },
+    { ms: 3500, count: 2, scatter: false, flipChance: 0.3, label: "CALM",    mult: 1.2 },
+    { ms: 2800, count: 2, scatter: true,  flipChance: 0.5, label: "DRIFTING",mult: 1.5 },
+    { ms: 2000, count: 3, scatter: true,  flipChance: 0.7, label: "SPREAD",  mult: 1.8 },
+    { ms: 3000, count: 3, scatter: true,  flipChance: 1.0, label: "CHAOS",   mult: 2.4 },
+    { ms: 3000, count: 4, scatter: true,  flipChance: 1.0, label: "FRENZY",  mult: 3.2 },
+    { ms: 3000, count: 5, scatter: true,  flipChance: 1.0, label: "MAYHEM",  mult: 4.5 },
   ];
   return applyDifficulty(t[min(actRound - 1, t.length - 1)]);
 }
@@ -779,10 +737,37 @@ function drawArena() {
   setFont(14, "display");
   text("×" + diff.mult, ax + aw - 12, Y_ARENA + 10);
 
+  // bottom-right: round difficulty label
   fill(col("muted"));
   setFont(10, "ui");
   textAlign(RIGHT, BOTTOM);
   text(diff.label, ax + aw - 12, Y_ARENA + H_ARENA - 10);
+
+  // flip indicator — bottom-right only, persists during FLASH, ANSWER, RESULT
+  if ((state === "FLASH" || state === "ANSWER" || state === "RESULT") && act === 1) {
+    let flipLabel = "";
+    let flipColor = "muted";
+    if (flipType === 1) { flipLabel = "↔ MIRRORED";     flipColor = "red"; }
+    if (flipType === 2) { flipLabel = "↕ FLIPPED";      flipColor = "red"; }
+    if (flipType === 3) { flipLabel = "↔↕ MIRROR+FLIP"; flipColor = "red"; }
+    if (flipLabel !== "") {
+      fill(col(flipColor));
+      setFont(11, "ui");
+      textAlign(RIGHT, BOTTOM);
+      text(flipLabel, ax + aw - 12, Y_ARENA + H_ARENA - 24);
+    }
+  }
+
+  // Act 2: flipped number count — bottom-right only
+  if ((state === "FLASH" || state === "ANSWER" || state === "RESULT") && act === 2) {
+    let flippedCount = numFlips.filter(f => f !== 0).length;
+    if (flippedCount > 0) {
+      fill(col("red"));
+      setFont(11, "ui");
+      textAlign(RIGHT, BOTTOM);
+      text(flippedCount + " flipped", ax + aw - 12, Y_ARENA + H_ARENA - 24);
+    }
+  }
 
   if (state === "BET") {
     fill(col("muted"));
