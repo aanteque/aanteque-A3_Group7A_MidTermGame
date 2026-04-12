@@ -81,6 +81,10 @@ let bgMusicPaused = false; // true when we've deliberately paused it for an SFX
 let bgResumeTimeout = null; // setTimeout handle for resuming after an SFX
 let bgResumeTargetTime = 0; // Track when music should resume to handle overlapping sounds
 
+// - SHOP VARIABLES
+let shopShieldCost = 40;
+let shopSurgeCost  = 30;
+
 function startBgMusic() {
   if (!bgMusic || !bgMusic.isLoaded || !bgMusic.isLoaded()) return;
   bgMusicPaused = false;
@@ -128,7 +132,7 @@ function clearBgResumeTimeout() {
 // If a resume is already scheduled, only reschedule if the new duration is longer
 function scheduleBgResume(durationMs) {
   let targetTime = Date.now() + durationMs;
-
+  
   // Only reschedule if this sound extends the duration
   if (targetTime > bgResumeTargetTime) {
     clearBgResumeTimeout();
@@ -598,11 +602,10 @@ function draw() {
 function drawTitle() {
   let img = titlePressed ? titleImg2 : titleImg1;
   if (img) {
-    let totalW = CW + 400;
-    let scale = min(totalW / img.width, CH / img.height);
+    let scale = min(CW / img.width, CH / img.height);
     let dw = img.width * scale;
     let dh = img.height * scale;
-    let dx = (totalW - dw) / 2;
+    let dx = (CW - dw) / 2;
     let dy = (CH - dh) / 2;
     image(img, dx, dy, dw, dh);
     
@@ -2168,7 +2171,6 @@ function gameOverNow() {
     playLoseSound();
   }
   state = "GAME_OVER";
-  // BGM stays paused on game over screen; it resumes when player goes back to splash
 }
 
 function nextRound() {
