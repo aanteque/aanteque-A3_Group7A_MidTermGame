@@ -1513,7 +1513,7 @@ function drawSplash() {
   }
 
   // Difficulty selection
-  let diffLabelY = lineY + 20;
+  let diffLabelY = lineY + 55;
   setFont(16, "display");
   fill(color(31, 191, 255));
   textAlign(CENTER, TOP);
@@ -1530,10 +1530,16 @@ function drawSplash() {
     let diff = DIFF_SETTINGS[i];
     let x = dbX + i * (dbW + dbGap);
     let active = i === difficulty;
-    fill(active ? col("purple") : col(diff.color));
-    noStroke();
+    if (active) {
+      stroke(col("amber"));
+      strokeWeight(2.5);
+    } else {
+      noStroke();
+    }
+    fill(active ? col(diff.color) : col("muted"));
     rect(x, diffY, dbW, dbH, 4);
     fill(col("white"));
+    noStroke();
     setFont(13, "ui");
     textAlign(CENTER, CENTER);
     text(diff.label, x + dbW / 2, diffY + dbH / 2);
