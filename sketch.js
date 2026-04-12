@@ -582,7 +582,7 @@ function draw() {
   }
   fill(0);
   drawKakegurui();
-  rect(0, 0, CW, CH);
+  rect(0, 0, CW, CH, 10);
 
   if (state === "SPLASH") {
     drawSplash();
