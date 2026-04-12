@@ -1507,16 +1507,15 @@ function drawSplash() {
 //  GAME OVER
 // ═════════════════════════════════════════════════════════════════════════════
 function drawGameOver() {
+  updateDrawConfetti();
+  
   let isWinner = finalChips > 0;
-  let cardW = CW - PAD * 2,
-    cardH = 270;
-  let cardX = PAD,
-    cardY = CH / 2 - cardH / 2 - 10;
+  let cardW = CW - PAD * 2, cardH = 220;
+  let cardX = PAD, cardY = PAD + 20;
   drawCard(cardX, cardY, cardW, cardH);
 
   textAlign(CENTER, CENTER);
-  let midX = CW / 2,
-    midY = cardY + cardH / 2 - 20;
+  let midX = CW / 2, midY = cardY + cardH / 2 - 20;
 
   let titleSize = isWinner ? 48 : 80;
   fill(col("shadow"));
@@ -1535,32 +1534,106 @@ function drawGameOver() {
     textAlign(CENTER, TOP);
     text("YOU LOST ALL YOUR MONEY!", midX, midY + 20);
   } else {
-    let chipColor =
-      finalChips >= 100 ? "green" : finalChips >= 0 ? "amber" : "red";
+    let chipColor = finalChips >= 100 ? "green" : finalChips >= 0 ? "amber" : "red";
     setFont(13, "ui");
     fill(col("muted"));
+    textAlign(CENTER, TOP);
     text("FINAL CHIPS", midX, midY + 20);
-
     fill(col(chipColor));
     setFont(64, "display");
     text(finalChips, midX, midY + 70);
   }
 
-  // Reset button
-  let bw = 220,
-    bh = H_REVEAL;
-  let bx = CW / 2 - bw / 2,
-    by = cardY + cardH + GAP * 2;
+  // ── Leaderboard panel ──────────────────────────────────────────────────────
+  let lbY = cardY + cardH + GAP;
+  let lbH = HS_MAX * 36 + 52;
+  drawCard(PAD, lbY, CW - PAD * 2, lbH);
+
+  // "NEW RECORD!" flash if applicable
+  let isRecord = isNewRecord(finalChips);
+  if (isRecord && finalChips > 0) {
+    setShadow("rgba(220,155,10,0.7)", 14);
+    fill(col("amber"));
+    setFont(14, "display");
+    textAlign(CENTER, TOP);
+    text("★  NEW RECORD!  ★", CW / 2, lbY + 10);
+    clearShadow();
+  } else {
+    fill(col("amber"));
+    setFont(14, "display");
+    textAlign(CENTER, TOP);
+    text("LEADERBOARD", CW / 2, lbY + 5);
+  }
+
+  // Column headers
+  let lbX = PAD + 16;
+  let lbW = CW - PAD * 2 - 32;
+  let rowY = lbY + 36;
+  fill(col("muted"));
+  setFont(10, "ui");
+  textAlign(LEFT, TOP);  text("RANK", lbX, rowY - 14);
+  textAlign(LEFT, TOP);  text("CHIPS", lbX + 70, rowY - 14);
+  textAlign(LEFT, TOP);  text("DIFFICULTY", lbX + 160, rowY - 14);
+  textAlign(RIGHT, TOP); text("DATE", lbX + lbW, rowY - 14);
+
+  loadHighScores();
+  for (let i = 0; i < highScores.length; i++) {
+    let hs = highScores[i];
+    let ry = rowY + i * 36;
+    let isThisRun = (i === 0 && isRecord && finalChips > 0);
+
+    // highlight row for the new record
+    if (isThisRun) {
+      fill(col("amber", 40));
+      noStroke();
+      rect(PAD + 4, ry - 4, CW - PAD * 2 - 8, 30, 2);
+    }
+
+    // rank medal color
+    let rankColors = ["amber", "muted", "red"];
+    fill(col(rankColors[min(i, 2)]));
+    setFont(16, "display");
+    textAlign(LEFT, TOP);
+    text("#" + (i + 1), lbX, ry);
+
+    // chips
+    let chipCol = hs.chips >= 100 ? "green" : hs.chips > 0 ? "amber" : "red";
+    fill(col(chipCol));
+    setFont(16, "display");
+    textAlign(LEFT, TOP);
+    text(hs.chips, lbX + 70, ry);
+
+    // difficulty badge
+    let diffColor = hs.diff === "HARD" ? "red" : hs.diff === "EASY" ? "green" : "amber";
+    fill(col(diffColor));
+    setFont(11, "ui");
+    textAlign(LEFT, TOP);
+    text(hs.diff, lbX + 160, ry + 3);
+
+    // date
+    fill(col("muted"));
+    setFont(11, "ui");
+    textAlign(RIGHT, TOP);
+    text(hs.date, lbX + lbW, ry + 3);
+  }
+
+  if (highScores.length === 0) {
+    fill(col("muted"));
+    setFont(12, "ui");
+    textAlign(CENTER, CENTER);
+    text("No scores yet — you're first!", CW / 2, lbY + lbH / 2 + 10);
+  }
+
+  // Play Again button
+  let bw = 220, bh = H_REVEAL;
+  let bx = CW / 2 - bw / 2, by = lbY + lbH + GAP;
   let hov = playAgainBtn ? inBtn(mouseX, mouseY, playAgainBtn) : false;
 
-  fill(col("amber"));
-  noStroke();
+  fill(col("amber")); noStroke();
   rect(bx - 3, by - 3, bw + 6, bh + 6, 4);
-  fill(color(120, 12, 12));
-  noStroke();
+  fill(color(120, 12, 12)); noStroke();
   rect(bx, by + 4, bw, bh, 2);
-  fill(hov ? col("redHi") : col("red"));
-  noStroke();
+  fill(hov ? col("redHi") : col("red")); noStroke();
   rect(bx, by, bw, bh - 4, 2);
 
   fill(col("white"));
@@ -1568,7 +1641,7 @@ function drawGameOver() {
   textAlign(CENTER, CENTER);
   outlineText(buttonLabel, CW / 2, by + bh / 2 - 1);
 
-  playAgainBtn = { x: bx, y: by, w: bw, h: bh };
+  playAgainBtn = { x: bx, y: by, w: bw, h: bh };  
 }
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -2111,13 +2184,13 @@ function handleTimeout() {
 function gameOverNow() {
   stopAllGameSounds();
   finalChips = chips;
+  saveHighScore(finalChips, getDifficultySettings().label); // ← ADD THIS LINE
   if (finalChips <= 0) {
     playFailTrumpetSound();
   } else {
     playLoseSound();
   }
   state = "GAME_OVER";
-  // BGM stays paused on game over screen; it resumes when player goes back to splash
 }
 
 function nextRound() {
@@ -2131,7 +2204,9 @@ function nextRound() {
       return;
     } else {
       stopAllGameSounds();
+      // Inside nextRound(), where act === 3 finishes:
       finalChips = chips;
+      saveHighScore(finalChips, getDifficultySettings().label); // ← ADD THIS LINE
       if (finalChips > 0) playWinSound();
       else playLoseSound();
       state = "GAME_OVER";
