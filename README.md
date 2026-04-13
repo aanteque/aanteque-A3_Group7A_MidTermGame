@@ -26,6 +26,7 @@ Start by seleecting your preferred difficulty.
 Choose the amount you wish to wager. Higher wagers equal to a harder game!
 In the first act, you simply have to guess a number.
 In the second act, you have to add numbers and choose the correct answer.
+And act three gets even trickier by bringing equations into the mix.
 You lose when you hit 0 chips.
 You can use chips to buy powerups between acts.
 
